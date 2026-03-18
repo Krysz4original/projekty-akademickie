@@ -1,0 +1,221 @@
+libname projekt2 "/home/u64383908/projekt v2";
+data projekt2.tabela (keep= account_id loan_id status default data_pozyczki duration amount);
+set projekt2.loan;
+if status in ('A', 'C') then default=0;
+if status in ('B', 'D') then default=1;
+data_pozyczki = date;
+format data_pozyczki ddmmyy10.;
+run;
+
+proc sort data= projekt2.account;
+by account_id;
+run;
+
+proc sort data= projekt2.tabela;
+by account_id;
+run;
+
+data projekt2.tabela2;
+merge projekt2.tabela (in=a) 
+projekt2.account (in=b);
+by account_id;
+if a=1 and b=1;
+run;
+
+proc sort data= projekt2.disp;
+by account_id;
+run;
+
+proc sort data= projekt2.tabela2;
+by account_id;
+run;
+
+data projekt2.tabela3;
+merge projekt2.tabela2 (in=a) 
+projekt2.disp (in=b);
+by account_id;
+if a=1 and b=1;
+if type="OWNER" then output;
+run; 
+
+proc sort data= projekt2.client;
+by client_id;
+run;
+
+proc sort data= projekt2.tabela3;
+by client_id;
+run;
+
+data projekt2.tabela4;
+merge projekt2.tabela3 (in=a) 
+projekt2.client (in=b);
+by client_id;
+if a=1 and b=1;
+run; 
+
+data projekt2.tabela4;
+set projekt2.tabela4; 
+zm1 = put(birth_number, 6.);
+zm2 = input(substr(zm1,3,2),2.); 
+if zm2 >=50 then plec = "K"; 
+else plec = "M"; 
+rok=input(substr(zm1,1,2),2.); 
+rok=rok*1+1900; 
+if zm2 > 50 then miesiac = (zm2-50); 
+else miesiac = zm2; 
+dzien = input(substr(zm1,5,2),2.); 
+data_urodzenia = mdy(miesiac,dzien,rok); 
+wiek = 1999 - year(data_urodzenia); 
+format data_urodzenia DDMMYY10.; 
+run;
+
+proc sort data= projekt2.trans;
+by account_id;
+run;
+
+proc sort data= projekt2.tabela4;
+by account_id;
+run;
+
+data projekt2.tabela5;
+merge projekt2.tabela4 (in=a) 
+projekt2.trans (in=b);
+by account_id;
+if a=1 and b=1;
+run; 
+
+proc sort data= projekt2.tabela5;
+by descending loan_id descending date;
+run;
+
+data projekt2.tabela5;
+set projekt2.tabela5;
+if data_pozyczki > date then output;
+run;
+
+data projekt2.tabela5;
+set projekt2.tabela5;
+by descending loan_id descending date;
+if first.loan_id then output;
+run;
+
+data projekt2.account2;
+set projekt2.account;
+roka=year(date);
+miesiaca=month(date);
+dziena=day(date);
+data_zalozenia_konta=date;
+format data_zalozenia_konta DDMMYY10.;
+
+proc sort data= projekt2.account2;
+by account_id;
+run;
+
+proc sort data= projekt2.tabela5;
+by account_id;
+run;
+
+data projekt2.tabela6;
+merge projekt2.tabela5 (in=a) 
+projekt2.account2 (in=b);
+by account_id;
+if a=1 and b=1;
+run; 
+
+data projekt2.tabela7;
+set projekt2.tabela6;
+czas = (data_pozyczki - data_zalozenia_konta)/30;
+run;
+
+proc sort data= projekt2.card;
+by disp_id;
+run;
+
+proc sort data= projekt2.disp;
+by disp_id;
+run;
+
+data projekt2.dispandcard;
+merge projekt2.disp(in=a) 
+projekt2.card (in=b);
+by disp_id;
+if a=1 and b=1;
+run; 
+
+proc sort data= projekt2.dispandcard;
+by account_id;
+run;
+
+proc sort data= projekt2.account;
+by account_id;
+run;
+
+data projekt2.dispandcardandaccount;
+merge projekt2.dispandcard(in=a) 
+projekt2.account (in=b);
+by account_id;
+if a=1 and b=1;
+run;
+
+proc sort data= projekt2.dispandcardandaccount;
+by account_id;
+run;
+
+proc sort data= projekt2.tabela7;
+by account_id;
+run;
+
+data projekt2.tabela8;
+merge projekt2.tabela7(in=a) 
+projekt2.dispandcardandaccount (in=b);
+by account_id;
+if a=1 and b=0;
+run; 
+
+proc sort data= projekt2.district;
+by A1;
+run;
+
+proc sort data= projekt2.tabela7;
+by district_id;
+run;
+
+data projekt2.tabela8v2 ;/*pierwsza nie taka jak chialem*/
+merge projekt2.tabela7 (in=a) 
+projekt2.district (rename= (A1=district_id) in=b);
+by district_id;
+if a=1 and b=1;
+run;
+
+
+data projekt2.tabela8vostatnia (keep=account_id balance plec default wiek czas wiek_po_splacie kw_amount sredni_zarobek staz_w_miesiacach przedsiebiorczosc czy_zurbanizowane zaludnienie ilosc_duzych_miejscowosci ilosc_srednich_miejscowosci ilosc_malych_miejscowosci ilosc_malutkich_miejscowosci czas_trwania_kredytu_dni procent_bezrobocia bezrobocie liczba_przestepstw wskaznik_przestepczosci log_balance kw_bezrobocia kw_srednich_zarobkow sqrt_wiek sqrt_przestepczoscs log_staz sqrt_balance ilosc_przedsiebiorcow zal_amount_od_blance zal_balance_od_duration);/*tabela pomocnicza*/
+set projekt2.tabela8v2 (rename=(czas=staz_w_miesiacach A11=sredni_zarobek A8=ilosc_duzych_miejscowosci A7=ilosc_srednich_miejscowosci A6=ilosc_malych_miejscowosci A5=ilosc_malutkich_miejscowosci A13=procent_bezrobocia));
+kw_amount=amount*amount;
+wiek_po_splacie=wiek+(duration/12);
+if A14>120 then przedsiebiorczosc='duza';
+if A14<120 then przedsiebiorczosc='mala';
+if A10>50 then czy_zurbanizowane='zurbanizowane';
+if A10<50 then czy_zurbanizowane='wiejskie';
+if A4>100000 then zaludnienie='geste';
+if A4<100000 then zaludnienie='rzadkie';
+czas_trwania_kredytu_dni=duration*30;
+if A16-A15<0 then liczba_przestepstw='tendencja_wzrostowa';
+else liczba_przestepstw='tendencja_niewzrostowa';
+if procent_bezrobocia-A12<0 then bezrobocie='rosnie';
+else bezrobocie='spada';
+wskaznik_przestepczosci=A4/A16;
+log_balance=log(balance);
+kw_bezrobocia=procent_bezrobocia*procent_bezrobocia;
+kw_srednich_zarobkow=sredni_zarobek*sredni_zarobek;
+sqrt_wiek=sqrt(wiek);
+sqrt_przestepczoscs=sqrt(A16);
+log_staz=log(staz_w_miesiacach);
+sqrt_balance=sqrt(balance);
+ilosc_przedsiebiorcow=A14*A4/1000;
+zal_amount_od_blance=amount/balance;
+zal_balance_od_duration=duration/balance;
+run;
+
+
+
+
